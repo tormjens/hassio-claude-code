@@ -1,7 +1,7 @@
 # Home Assistant add-on manifest.
 # Reference: https://developers.home-assistant.io/docs/apps/configuration
 name: Claude for Home Assistant
-version: 0.1.16
+version: 0.1.17
 slug: claude_ha
 description: Chat with Claude to read, edit and validate your Home Assistant configuration
 url: https://github.com/tormjens/hassio-claude-code
@@ -46,6 +46,7 @@ options:
   auto_approve_readonly_tools: true
   send_while_working: true
   idle_sleep_minutes: 10
+  usage_refresh_minutes: 10
 schema:
   # Subscription OAuth token (default) or a legacy static API key.
   auth_method: list(oauth|api_key)
@@ -60,3 +61,4 @@ schema:
   auto_approve_readonly_tools: bool
   send_while_working: bool
   idle_sleep_minutes: int(0,1440)
+  usage_refresh_minutes: int(0,1440)

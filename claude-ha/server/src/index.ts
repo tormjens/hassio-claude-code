@@ -134,6 +134,36 @@ function refreshUsage(when: 'always' | 'if_empty' = 'always'): Promise<void> {
   return usageRefresh;
 }
 
+let usageTimer: NodeJS.Timeout | undefined;
+/**
+ * Keep the usage meter current: every `usage_refresh_minutes`, fetch fresh
+ * numbers unless a chat already brought some in during that time (chats
+ * report usage for free). Starts with a fetch when the saved snapshot is older
+ * than the interval, so a restart does not show stale numbers.
+ */
+function scheduleUsageRefresh(): void {
+  const period = config.usageRefreshMinutes * 60_000;
+  if (!period || config.authMethod !== 'oauth') {
+    refreshUsage('if_empty').catch((err) => log.debug(`initial usage fetch failed: ${String(err)}`));
+    return;
+  }
+  const tick = (): void => {
+    const due = (usage.current?.updatedAt ?? 0) + period - Date.now();
+    if (due > 1000) {
+      usageTimer = setTimeout(tick, due);
+      usageTimer.unref();
+      return;
+    }
+    refreshUsage()
+      .catch((err) => log.debug(`scheduled usage fetch failed: ${String(err)}`))
+      .finally(() => {
+        usageTimer = setTimeout(tick, period);
+        usageTimer.unref();
+      });
+  };
+  tick();
+}
+
 const sessions = new SessionManager({
   config,
   store,
@@ -510,7 +540,10 @@ server.listen(config.port, '0.0.0.0', () => {
   }
   if (config.model) log.info(`model: ${config.model}`);
   if (config.anthropicBaseUrl) log.info(`base url: ${config.anthropicBaseUrl}`);
-  refreshUsage('if_empty').catch((err) => log.debug(`initial usage fetch failed: ${String(err)}`));
+  if (config.authMethod === 'oauth') {
+    log.info(`usage limits refresh: ${config.usageRefreshMinutes ? `every ${config.usageRefreshMinutes} min` : 'on demand'}`);
+  }
+  scheduleUsageRefresh();
 });
 
 let shuttingDown = false;
@@ -518,6 +551,7 @@ for (const sig of ['SIGINT', 'SIGTERM'] as const) {
   process.on(sig, async () => {
     if (shuttingDown) return;
     shuttingDown = true;
+    clearTimeout(usageTimer);
     log.info(`received ${sig}, shutting down`);
     setTimeout(() => process.exit(0), 5000).unref();
     await sessions.closeAll().catch(() => undefined);

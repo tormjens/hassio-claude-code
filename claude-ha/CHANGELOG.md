@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.17
+
+- The usage meter in the sidebar keeps itself up to date: every 10 minutes
+  it fetches fresh numbers, unless a chat already did so in that time. Before,
+  it only changed during chats or when you pressed refresh, so it could show
+  stale numbers and a reset time in the past. The new `usage_refresh_minutes`
+  option sets the interval; `0` turns it off.
+
 ## 0.1.16
 
 - The chat panel can now be translated. It follows the language set in your
