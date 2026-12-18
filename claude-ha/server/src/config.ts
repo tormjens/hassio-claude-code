@@ -38,6 +38,8 @@ export interface AppConfig {
   sendWhileWorking: boolean;
   /** Stop a session's Claude Code process after this many idle minutes; 0 never does. */
   idleSleepMinutes: number;
+  /** Re-read the subscription usage limits this often; 0 only reads them on demand. */
+  usageRefreshMinutes: number;
   /** Extra directory the agent may access read-only (ssl certificates). */
   version: string;
 }
@@ -115,6 +117,7 @@ export function loadConfig(): AppConfig {
     autoApproveReadOnly: envBool('CLAUDE_HA_AUTO_APPROVE_READONLY', true),
     sendWhileWorking: envBool('CLAUDE_HA_SEND_WHILE_WORKING', true),
     idleSleepMinutes: envMinutes('CLAUDE_HA_IDLE_SLEEP_MINUTES', 10, MAX_IDLE_SLEEP_MINUTES),
+    usageRefreshMinutes: envMinutes('CLAUDE_HA_USAGE_REFRESH_MINUTES', 10, MAX_IDLE_SLEEP_MINUTES),
     version: readVersion(),
   };
 }

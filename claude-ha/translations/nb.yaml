@@ -48,3 +48,10 @@ configuration:
       MB minne. Etter så mange stille minutter stopper prosessen, og neste
       melding starter den igjen i samme samtale, noen sekunder tregere. 0
       holder alle prosessene i gang; maks 1440 (ett døgn).
+  usage_refresh_minutes:
+    name: Oppdater bruksgrenser hvert (minutter)
+    description: >-
+      Hvor ofte bruksmåleren i sidepanelet henter ferske tall, med en
+      forespørsel på ett token, når ingen samtale har oppdatert dem i
+      mellomtiden. 0 oppdaterer dem bare under samtaler og når du trykker
+      oppdater.

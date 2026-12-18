@@ -45,3 +45,9 @@ configuration:
       of memory. After this many quiet minutes the process stops, and the next
       message starts it again on the same conversation, a few seconds slower.
       0 keeps every process running; at most 1440 (a day).
+  usage_refresh_minutes:
+    name: Refresh usage limits every (minutes)
+    description: >-
+      How often the usage meter in the sidebar fetches fresh numbers, with a
+      one-token request, when no chat has updated them in the meantime. 0
+      only updates them during chats and when you press refresh.
