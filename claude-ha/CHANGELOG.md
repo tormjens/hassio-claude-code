@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.18
+
+- The usage meter no longer keeps showing a "Current session" bar when your
+  account has no 5-hour limit, as on verified Ultra plans. A bar saved earlier
+  disappears at the next usage refresh.
+
 ## 0.1.17
 
 - The usage meter in the sidebar keeps itself up to date: every 10 minutes
