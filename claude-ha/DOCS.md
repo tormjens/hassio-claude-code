@@ -62,7 +62,8 @@ stored under the add-on's `/data/uploads` and deleted together with the chat.
 
 **Usage limits** (subscription only): the sidebar shows how much of your
 plan's current 5-hour session and weekly limits you have used, and when each
-resets, the same numbers as Claude Code's `/usage`. They update with every
+resets, the same numbers as Claude Code's `/usage`. Accounts without a 5-hour
+limit (verified Ultra plans) only see the weekly one. The numbers update with every
 reply at no extra cost. The refresh button fetches them on demand by sending a
 one-token request, which counts (negligibly) toward your usage. A warning
 appears when you are close to a limit. Hidden when you use an API key.

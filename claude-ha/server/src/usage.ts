@@ -165,10 +165,17 @@ export class UsageTracker {
     this.set(applyRateLimitInfo(this.current, info));
   }
 
-  /** Apply several infos at once (from response headers) with one update. */
+  /**
+   * Apply everything one response's headers reported, with one update. The
+   * headers list every window the account has, so a session or weekly window
+   * they leave out is dropped: Ultra accounts have no 5-hour limit, and one
+   * saved earlier (e.g. before a plan change) would otherwise stay forever.
+   */
   noteRateLimits(infos: SDKRateLimitInfo[]): void {
     if (!infos.length) return;
-    this.set(infos.reduce<UsageLimits | null>((u, info) => applyRateLimitInfo(u, info), this.current) as UsageLimits);
+    const next = infos.reduce<UsageLimits | null>((u, info) => applyRateLimitInfo(u, info), this.current) as UsageLimits;
+    const gone = HEADER_WINDOWS.filter(({ key }) => !infos.some((i) => i.rateLimitType === key)).map(({ key }) => key as string);
+    this.set({ ...next, windows: next.windows.filter((w) => !gone.includes(w.key)) });
   }
 
   /** True when there is something to show. */

@@ -59,6 +59,34 @@ describe('UsageTracker', () => {
     t.noteRateLimits([]);
     assert.equal(changes.length, 0);
   });
+
+  test('drops a saved session window when the headers no longer report one (Ultra)', () => {
+    const { t, dir } = tracker();
+    t.noteRateLimits(parseRateLimitHeaders(new Headers(rlHeaders)));
+    t.noteRateLimit({ status: 'allowed', rateLimitType: 'seven_day_opus', utilization: 0.4 });
+    t.noteRateLimits(
+      parseRateLimitHeaders(
+        new Headers({
+          'anthropic-ratelimit-unified-status': 'allowed',
+          'anthropic-ratelimit-unified-representative-claim': 'seven_day',
+          'anthropic-ratelimit-unified-7d-utilization': '0.35',
+          'anthropic-ratelimit-unified-7d-reset': '1800300000',
+        }),
+      ),
+    );
+    // The headers say nothing about per-model windows, so those are kept.
+    assert.deepEqual(t.current?.windows.map((w) => [w.key, w.utilization]), [['seven_day', 35], ['seven_day_opus', 40]]);
+    assert.equal(t.current?.limitType, 'seven_day');
+    const reloaded = new UsageTracker({ file: path.join(dir, 'usage.json'), log: silentLog, onChange() {} });
+    assert.deepEqual(reloaded.current?.windows.map((w) => w.key), ['seven_day', 'seven_day_opus']);
+  });
+
+  test('a chat event about one window keeps the others', () => {
+    const { t } = tracker();
+    t.noteRateLimits(parseRateLimitHeaders(new Headers(rlHeaders)));
+    t.noteRateLimit({ status: 'allowed', rateLimitType: 'seven_day', utilization: 0.31 });
+    assert.deepEqual(t.current?.windows.map((w) => w.key), ['five_hour', 'seven_day']);
+  });
 });
 
 const rlHeaders = {
