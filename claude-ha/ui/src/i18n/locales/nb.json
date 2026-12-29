@@ -68,6 +68,9 @@
     "thoughtProcess": "Tankeprosess",
     "thoughtFor": "Tenkte i {seconds} s",
     "changeNotApplied": "Endringen ble ikke tatt i bruk.",
+    "copyCode": "Kopier kode",
+    "copied": "Kopiert",
+    "copyFailed": "Kunne ikke kopiere koden.",
     "status": {
       "error": "feil",
       "denied": "avvist"
