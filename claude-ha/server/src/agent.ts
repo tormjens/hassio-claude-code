@@ -27,6 +27,7 @@ import {
 } from '@anthropic-ai/claude-agent-sdk';
 import { randomUUID } from 'node:crypto';
 import type { AppConfig, Logger } from './config.js';
+import { crashPrompt, processCrashReport, type CrashReport } from './crash.js';
 import { applyCredentialEnv, type CredentialEnv } from './auth.js';
 import type { AuditLog } from './audit.js';
 import type { PreparedAttachment } from './attachments.js';
@@ -75,6 +76,8 @@ export interface AgentDeps {
   onModels?: (models: ModelInfo[]) => void;
   /** Called with the plan's rate-limit state the CLI reads from each model response. */
   onRateLimit?: (info: SDKRateLimitInfo) => void;
+  /** Hands out the report of an add-on crash, once, to the first chat that asks. */
+  takeCrashReport?: () => CrashReport | undefined;
   /** The SDK's `query()`; tests pass a fake so no Claude Code process starts. */
   query?: typeof query;
 }
@@ -97,6 +100,9 @@ function buildSdkEnv(config: AppConfig, credentialEnv: CredentialEnv): Record<st
   delete env.SUPERVISOR_TOKEN;
   return env;
 }
+
+/** How much of the process's stderr to keep for a crash report. */
+const STDERR_TAIL_CHARS = 4000;
 
 const ASK_USER_QUESTION = 'AskUserQuestion';
 function isAskUserQuestion(toolName: string): boolean {
@@ -222,6 +228,8 @@ export class SessionRuntime {
   /** Uuids of sent user messages no turn has consumed yet. See settleQueued. */
   private readonly queued = new Set<string>();
   private sleepTimer: NodeJS.Timeout | undefined;
+  /** Set when this chat's process died, until the next message reports it. */
+  private processCrash: CrashReport | undefined;
 
   constructor(
     private readonly session: StoredSession,
@@ -379,6 +387,8 @@ export class SessionRuntime {
     // One id for the transcript item and the SDK message, so the result's
     // user_message_uuids can be matched back to what is still queued.
     const uuid = randomUUID();
+    const crashes = this.takeCrashReports(trimmed);
+    for (const c of crashes) this.note('warning', c.summary);
     this.appendItem({
       kind: 'user',
       id: uuid,
@@ -389,8 +399,12 @@ export class SessionRuntime {
     this.emitSession();
     this.ensureQuery();
     this.setStatus('running');
-    const content = attachments.length
-      ? [...attachments.map((a) => a.block), ...(trimmed ? [{ type: 'text' as const, text: trimmed }] : [])]
+    const content = attachments.length || crashes.length
+      ? [
+          ...(crashes.length ? [{ type: 'text' as const, text: crashPrompt(crashes) }] : []),
+          ...attachments.map((a) => a.block),
+          ...(trimmed ? [{ type: 'text' as const, text: trimmed }] : []),
+        ]
       : trimmed;
     this.queued.add(uuid);
     this.input?.push({
@@ -400,6 +414,14 @@ export class SessionRuntime {
       parent_tool_use_id: null,
       session_id: this.session.sdkSessionId ?? '',
     });
+  }
+
+  /** Crash reports to deliver with this message. A slash command must stay alone, so it leaves them waiting. */
+  private takeCrashReports(text: string): CrashReport[] {
+    if (text.startsWith('/')) return [];
+    const reports = [this.deps.takeCrashReport?.(), this.processCrash].filter((r) => r !== undefined);
+    this.processCrash = undefined;
+    return reports;
   }
 
   async interrupt(): Promise<void> {
@@ -524,6 +546,7 @@ export class SessionRuntime {
     this.abort = new AbortController();
     this.blockItems.clear();
 
+    let stderr = '';
     const options: Options = {
       cwd: config.configDir,
       model: this.session.model || config.model || undefined,
@@ -546,15 +569,18 @@ export class SessionRuntime {
       settings: { plansDirectory: '.claude/plans' },
       env: this.buildEnv(),
       abortController: this.abort,
-      stderr: (data) => log.debug(`[claude ${this.id.slice(0, 8)}] ${data.trimEnd()}`),
+      stderr: (data) => {
+        stderr = (stderr + data).slice(-STDERR_TAIL_CHARS);
+        log.debug(`[claude ${this.id.slice(0, 8)}] ${data.trimEnd()}`);
+      },
     };
 
     const q = (this.deps.query ?? query)({ prompt: this.input, options });
     this.q = q;
-    this.consuming = this.consume(q);
+    this.consuming = this.consume(q, () => stderr);
   }
 
-  private async consume(q: Query): Promise<void> {
+  private async consume(q: Query, stderr: () => string): Promise<void> {
     try {
       for await (const message of q) {
         this.handleMessage(message);
@@ -564,6 +590,7 @@ export class SessionRuntime {
       if (!/aborted by user/i.test(msg)) {
         this.deps.log.error(`session ${this.id} query failed`, err);
         this.note('error', `Claude stopped unexpectedly: ${msg}`);
+        this.processCrash = processCrashReport(msg, stderr());
       }
     } finally {
       // close() clears this.q before the old process exits, and a message sent

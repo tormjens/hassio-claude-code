@@ -6,6 +6,11 @@
 # ==============================================================================
 declare APP_EXIT_CODE=${1}
 
+# Exit code (256 when killed) and signal, for the crash report (server/src/crash.ts).
+if [[ -d /data/crash ]]; then
+    echo "${APP_EXIT_CODE} ${2:-0}" > /data/crash/exit || true
+fi
+
 if [[ "${APP_EXIT_CODE}" -ne 0 ]] && [[ "${APP_EXIT_CODE}" -ne 256 ]]; then
     bashio::log.warning "Claude for Home Assistant exited with code ${APP_EXIT_CODE}"
     echo "${APP_EXIT_CODE}" > /run/s6-linux-init-container-results/exitcode

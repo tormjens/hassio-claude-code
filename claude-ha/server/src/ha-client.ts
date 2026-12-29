@@ -347,10 +347,19 @@ export class HaClient {
   // Logs and info
   // ---------------------------------------------------------------------------
 
+  /** Tail this add-on's own log, which reaches back past a restart. */
+  getAddonLogs(lines = 100): Promise<string> {
+    return this.getLogs('/addons/self/logs', lines);
+  }
+
   /** Tail the Core log from journald through the Supervisor. */
-  async getCoreLogs(lines = 100): Promise<string> {
+  getCoreLogs(lines = 100): Promise<string> {
+    return this.getLogs('/core/logs', lines);
+  }
+
+  private async getLogs(path: string, lines: number): Promise<string> {
     const n = Math.max(2, Math.min(2000, Math.floor(lines)));
-    const res = await this.request(`/core/logs?lines=${n}&no_colors`, {
+    const res = await this.request(`${path}?lines=${n}&no_colors`, {
       headers: { Accept: 'text/plain' },
     });
     const text = await res.text();

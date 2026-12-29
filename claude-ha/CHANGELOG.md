@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.20
+
+- Claude can troubleshoot its own crashes. After the add-on has crashed, the
+  first message you send shows what happened, and Claude starts its reply with
+  a short crash report. The same happens in a chat whose Claude Code process
+  stopped unexpectedly. Restarts, updates and host reboots do not count.
+- Claude can read the add-on's own log, with tokens removed.
+
 ## 0.1.19
 
 - Code blocks in Claude's replies have a button that copies their content. It
