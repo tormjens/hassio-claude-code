@@ -33,6 +33,8 @@ panel, powered by the [Claude Agent SDK](https://code.claude.com/docs/en/agent-s
 - **Safety built in** — a secrets guard, a mandatory config check before
   reload/restart, a git checkpoint before the first edit, and a redacted audit
   log.
+- **Sees its own changes** — with the optional **Claude Browser** add-on, Claude
+  takes screenshots of your dashboards, spots broken cards and fixes them.
 - **Persistent, resumable chats** — sessions survive app restarts.
 
 ---
@@ -57,6 +59,8 @@ panel, powered by the [Claude Agent SDK](https://code.claude.com/docs/en/agent-s
 3. Find **Claude for Home Assistant** in the store and click **Install**.
 4. Configure authentication (below), then **Start** the app and open it from
    the sidebar.
+5. Optional: install and start **Claude Browser** from the same repository to let
+   Claude see your dashboards. It needs no setup, but takes about 1 GB of disk.
 
 ---
 
@@ -139,6 +143,7 @@ commands), the app exposes Home Assistant tools:
 | `ha_reload`            | Reload YAML config (config check runs first).        |
 | `ha_restart_core`      | Restart Home Assistant Core (config check first).    |
 | `ha_list_secret_keys`  | List the *names* of keys in `secrets.yaml` (never the values). |
+| `ha_screenshot`        | See a dashboard or other page (needs the Claude Browser add-on). |
 
 ### Your own instructions
 
@@ -194,6 +199,7 @@ Useful commands:
 cd claude-ha/server && npm test         # server unit tests
 cd claude-ha/server && npm run typecheck # server type check
 cd claude-ha/ui && npm run build         # build + type-check the UI
+cd claude-ha-browser/server && npm test  # browser add-on unit tests
 ```
 
 ---
@@ -259,6 +265,9 @@ Home Assistant ingress
 - `claude-ha/ui` — Vue 3 + Vite + shadcn-vue chat interface. All URLs are
   relative so it works under the ingress prefix.
 - `claude-ha/rootfs` — s6-overlay service that starts the server.
+- `claude-ha-browser` — the optional second add-on: headless Chromium behind a
+  read-only proxy that signs in with the add-on's own Supervisor access. The two
+  add-ons are versioned and built separately.
 
 See [NOTES.md](NOTES.md) for the design decisions and open questions.
 

@@ -102,6 +102,7 @@
     "ha_get_areas_devices": "Pièces et appareils",
     "ha_render_template": "Évaluer un modèle",
     "ha_list_secret_keys": "Lister les clés secrètes",
+    "ha_screenshot": "Regarder",
     "grepIn": "{pattern} dans {path}",
     "todoItems": {
       "one": "{count} élément",

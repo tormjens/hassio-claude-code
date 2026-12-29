@@ -179,6 +179,7 @@ const sessions = new SessionManager({
   systemPromptAppend: buildSystemPromptAppend(config, { haVersion, gitEnabled }),
   credentialEnv,
   onModels,
+  saveImage: (name, mediaType, bytes) => uploads.save(name, mediaType, bytes),
   takeCrashReport: () => crash.takeReport(),
   onRateLimit: (info) => {
     if (config.authMethod === 'oauth') usage.noteRateLimit(info);

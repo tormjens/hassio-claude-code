@@ -113,6 +113,14 @@ versioned with the rest of your configuration.
 | `idle_sleep_minutes`          | `10`     | Stop a chat's Claude Code process (a few hundred MB) after this many idle minutes; the next message resumes the conversation. `0`: never; at most `1440`. |
 | `usage_refresh_minutes`       | `10`     | How often the sidebar's usage meter fetches fresh numbers (one-token request) when no chat has updated them meanwhile. `0`: only during chats and on refresh. |
 
+## Letting Claude see your dashboards
+
+Install and start the **Claude Browser** add-on from the same repository; there
+is nothing to set up. Claude can then take screenshots of Home Assistant to
+check its own changes, for example "make the kitchen view fit my phone, and
+check how it looks". The pictures appear in the chat and are sent to Claude, so
+they include whatever the page shows, cameras too. The browser can only look.
+
 ## Safety
 
 - **Secrets guard** — `secrets.yaml`, the auth store, the add-on's own `/data`

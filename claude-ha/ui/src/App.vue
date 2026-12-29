@@ -659,6 +659,17 @@ connect();
                   <span v-if="toolFailed(item)" class="shrink-0 text-[11px] text-destructive">{{ tr(`transcript.status.${item.status}`) ?? item.status }}</span>
                   <ChevronRight class="size-3.5 shrink-0 transition-transform group-data-[state=open]:rotate-90" />
                 </CollapsibleTrigger>
+                <a
+                  v-for="img in item.images"
+                  :key="img.id"
+                  :href="attachmentUrl(img.id)"
+                  target="_blank"
+                  rel="noopener"
+                  class="my-1.5 block w-fit overflow-hidden rounded-xl border bg-muted shadow-sm"
+                  :title="toolSummary(item)"
+                >
+                  <img :src="attachmentUrl(img.id)" :alt="`${toolVerb(item.name)}: ${toolSummary(item)}`" class="max-h-80 max-w-full object-contain" loading="lazy" />
+                </a>
                 <CollapsibleContent class="ml-[7px] mt-1 space-y-2 border-l-2 pb-1 pl-4 text-xs">
                   <template v-if="FILE_EDIT_TOOLS.has(item.name) && editView(item)">
                     <div

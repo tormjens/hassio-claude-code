@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.21
+
+- Claude can look at your dashboards. Install the new **Claude Browser** add-on
+  from the same repository, and Claude can take a screenshot after changing a
+  dashboard, theme or card, read the errors on the page and fix them. The
+  pictures appear in the chat. It can only look, not click.
+
 ## 0.1.20
 
 - Claude can troubleshoot its own crashes. After the add-on has crashed, the

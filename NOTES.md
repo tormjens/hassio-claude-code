@@ -267,3 +267,22 @@ locally with `docker build` in `claude-ha/` or let the Supervisor build it.
   upgrades. The UI does not depend on it (relative URLs only).
 - The Agent SDK's `PostToolUseFailure` hook input shape for the error field
   was not documented; the audit hook stores `String(error)` defensively.
+
+## Claude Browser add-on
+
+- **Separate add-on, not an option.** Chromium adds about 1 GB to the unpacked
+  image and needs memory while it runs, so only those who want it carry it.
+- **Sign-in without a token.** The frontend needs a logged-in user, and the
+  Supervisor's system user cannot create long-lived tokens. The add-on instead
+  serves the frontend through a loopback proxy: static files come from Core, and
+  `/api` and the WebSocket go through the Supervisor with `SUPERVISOR_TOKEN`
+  replacing a placeholder. Checked against Core 2026.2.3 with a stand-in for the
+  Supervisor that uses the same kind of system user.
+- **Read-only by allowlist.** That user is an administrator, so the proxy only
+  passes GET/HEAD and WebSocket commands known to read (`guard.ts`). A new read
+  command in a future frontend is refused until added; the add-on log shows
+  `blocked command ...`.
+- **Finding each other.** Add-ons from one repository share a host name prefix.
+  The browser add-on resolves the Claude add-on's name and refuses other callers.
+- **Limits.** Pages render as the Supervisor user: views restricted to certain
+  users are missing, and a theme or sidebar picked in a user profile is not used.
