@@ -706,7 +706,7 @@ connect();
                 :variant="item.level === 'error' ? 'destructive' : 'default'"
               >
                 <component :is="item.level === 'error' ? TriangleAlert : Info" />
-                <AlertDescription>{{ item.text }}</AlertDescription>
+                <AlertDescription class="whitespace-pre-wrap break-words">{{ item.text }}</AlertDescription>
               </Alert>
 
               <p v-else-if="item.kind === 'result'" class="text-center text-[11px] text-muted-foreground">

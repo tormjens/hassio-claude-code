@@ -9,6 +9,7 @@ import { WebSocketServer, type WebSocket } from 'ws';
 import { loadConfig, createLogger } from './config.js';
 import { createStaticHandler, ingressPath, isTrustedPeer, readBody, sendJson, sendText } from './http.js';
 import { SessionStore } from './store.js';
+import { CrashMonitor } from './crash.js';
 import { AuditLog } from './audit.js';
 import { AttachmentStore, attachmentIds, formatBytes, MAX_UPLOAD_BYTES } from './attachments.js';
 import { GitRepo } from './git.js';
@@ -28,7 +29,10 @@ const insideAddon = fs.existsSync('/data/options.json');
 const allowAnyPeer = process.env.CLAUDE_HA_ALLOW_ANY_PEER === '1' || !insideAddon;
 
 fs.mkdirSync(config.dataDir, { recursive: true });
+const crash = new CrashMonitor({ dataDir: config.dataDir, version: config.version, log });
+crash.watch();
 const store = new SessionStore(config.dataDir);
+crash.inspectPreviousRun(store);
 const audit = new AuditLog(config.dataDir);
 const uploads = new AttachmentStore(config.dataDir);
 void uploads
@@ -175,6 +179,7 @@ const sessions = new SessionManager({
   systemPromptAppend: buildSystemPromptAppend(config, { haVersion, gitEnabled }),
   credentialEnv,
   onModels,
+  takeCrashReport: () => crash.takeReport(),
   onRateLimit: (info) => {
     if (config.authMethod === 'oauth') usage.noteRateLimit(info);
   },
@@ -522,6 +527,7 @@ wss.on('connection', async (ws) => {
 // ---------------------------------------------------------------------------
 
 server.listen(config.port, '0.0.0.0', () => {
+  crash.markRunning();
   log.info(`Claude for Home Assistant ${config.version} listening on :${config.port}`);
   log.info(`config dir: ${config.configDir}, data dir: ${config.dataDir}, ui: ${config.publicDir}`);
   // Printed so a misspelt variable in the run script, which silently yields the
@@ -551,6 +557,7 @@ for (const sig of ['SIGINT', 'SIGTERM'] as const) {
   process.on(sig, async () => {
     if (shuttingDown) return;
     shuttingDown = true;
+    crash.markStopped();
     clearTimeout(usageTimer);
     log.info(`received ${sig}, shutting down`);
     setTimeout(() => process.exit(0), 5000).unref();

@@ -21,7 +21,7 @@ export function buildSystemPromptAppend(config: AppConfig, extra: { haVersion?: 
     "- mcp__ha__ha_check_config is authoritative but slow. For a fast first pass, run `ha-yaml-check <files>` with Bash: it parses YAML the way Home Assistant does (understands !include, !include_dir_*, !secret, !env_var, !input) and reports syntax errors, duplicate keys, missing include targets and unknown !secret names with file:line:column. `ha-yaml-check --lint <files>` adds yamllint style checks. It never prints secret values.",
     '- mcp__ha__ha_reload: reload a domain (automation, script, scene, template, group, input_*) after a successful config check. Prefer this over restarting.',
     '- mcp__ha__ha_restart_core: only when a reload is not possible. It is blocked automatically if the config check fails.',
-    '- mcp__ha__ha_get_logs: tail the Core log to debug errors.',
+    '- mcp__ha__ha_get_logs: tail the Core log to debug errors. With source "addon" it reads the log of this add-on instead.',
     '- mcp__ha__ha_list_secret_keys: see which !secret keys exist.',
     'If a call ever returns "No such tool available", the tool name is wrong: use the exact `mcp__ha__` name above rather than the short name.',
     '',

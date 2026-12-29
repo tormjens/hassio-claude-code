@@ -107,6 +107,14 @@ describe('HaClient supervisor endpoints', () => {
   });
 });
 
+describe('HaClient.getAddonLogs', () => {
+  test('reads the log of this add-on', async () => {
+    const { fetchImpl, calls } = mockFetch({ '/addons/self/logs': () => new Response('boom\n') });
+    assert.equal(await new HaClient({ token: 'tok', fetchImpl }).getAddonLogs(50), 'boom\n');
+    assert.equal(calls[0].url, 'http://supervisor/addons/self/logs?lines=50&no_colors');
+  });
+});
+
 describe('HaClient.checkConfig', () => {
   test('uses the Core endpoint and splits errors and warnings', async () => {
     const { fetchImpl } = mockFetch({

@@ -14,6 +14,7 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { redactSecrets } from './crash.js';
 import type { HaClient, HaState } from './ha-client.js';
 
 export const HA_SERVER_NAME = 'ha';
@@ -246,14 +247,16 @@ export function createHaTools({ ha, configDir }: HaToolsOptions): McpSdkServerCo
 
   const getLogs = tool(
     'ha_get_logs',
-    'Tail the Home Assistant Core log. Optionally filter lines with a case-insensitive substring or regular expression, for example "error" or "automation.garage".',
+    'Tail the Home Assistant Core log, or with source "addon" the log of the Claude add-on you run in. Optionally filter lines with a case-insensitive substring or regular expression, for example "error" or "automation.garage".',
     {
+      source: z.enum(['core', 'addon']).optional().describe('Which log to read, default core'),
       lines: z.number().int().min(2).max(2000).optional().describe('Number of most recent lines, default 200'),
       filter: z.string().optional().describe('Only return lines matching this substring or regex'),
     },
     async (args) => {
       try {
-        const raw = await ha.getCoreLogs(args.lines ?? 200);
+        const count = args.lines ?? 200;
+        const raw = args.source === 'addon' ? redactSecrets(await ha.getAddonLogs(count)) : await ha.getCoreLogs(count);
         let lines = raw.split('\n');
         if (args.filter) {
           let re: RegExp | undefined;
@@ -270,7 +273,7 @@ export function createHaTools({ ha, configDir }: HaToolsOptions): McpSdkServerCo
         return error(`ha_get_logs failed: ${errMessage(err)}`);
       }
     },
-    { annotations: { ...readOnly, title: 'Read Core log' } },
+    { annotations: { ...readOnly, title: 'Read logs' } },
   );
 
   const listIntegrations = tool(

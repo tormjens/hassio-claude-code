@@ -138,5 +138,9 @@ versioned with the rest of your configuration.
 - **A tool call fails** — check the add-on **Log**; set `log_level: debug` for
   detail. The startup log shows `mcp=ha:connected` when the Home Assistant tools
   are ready.
+- **The add-on crashed** — send a message once it is running again. In the first
+  chat, Claude reads the crash details and the add-on log and starts its reply
+  with a short crash report. Turn on **Watchdog** on the add-on's Info tab to
+  have Home Assistant restart it by itself.
 - **Nothing happens on send** — usually a missing or expired token. Re-run
   `claude setup-token` and update the option.

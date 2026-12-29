@@ -133,7 +133,7 @@ commands), the app exposes Home Assistant tools:
 | `ha_call_service`      | Call a service (asks first).                          |
 | `ha_get_areas_devices` | List areas and devices.                              |
 | `ha_list_integrations` | List configured integrations.                        |
-| `ha_get_logs`          | Read the Core log.                                   |
+| `ha_get_logs`          | Read the Core log, or the add-on's own log.          |
 | `ha_render_template`   | Render a Jinja template.                             |
 | `ha_check_config`      | Validate the configuration.                          |
 | `ha_reload`            | Reload YAML config (config check runs first).        |
@@ -270,6 +270,8 @@ See [NOTES.md](NOTES.md) for the design decisions and open questions.
   Follow [Authentication](#authentication) and restart the app.
 - **Home Assistant tools fail** — they only work when the app runs under the
   Supervisor (not in bare local development without a `SUPERVISOR_TOKEN`).
+- **The app crashed** — send a message once it is running again; Claude starts
+  its first reply with a crash report based on the error and the app log.
 - **Nothing happens on send** — check the app log; set `log_level: debug` for
   detail.
 
