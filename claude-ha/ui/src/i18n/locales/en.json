@@ -68,6 +68,9 @@
     "thoughtProcess": "Thought process",
     "thoughtFor": "Thought for {seconds}s",
     "changeNotApplied": "Change was not applied.",
+    "copyCode": "Copy code",
+    "copied": "Copied",
+    "copyFailed": "Could not copy the code.",
     "status": {
       "error": "error",
       "denied": "denied"

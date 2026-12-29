@@ -200,9 +200,29 @@
   padding: 0.1em 0.35em;
   border-radius: 0.35rem;
 }
+.md .code-block { position: relative; margin: 0.6rem 0; }
+.md .copy-code {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.4rem;
+  background: var(--card);
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+.md .copy-code:hover { background: var(--muted); color: var(--foreground); }
+.md .copy-code:focus-visible { outline: 2px solid var(--ring); }
+.md .copy-code svg { width: 0.9rem; height: 0.9rem; }
+.md .copy-code .icon-check, .md .copy-code.copied .icon-copy { display: none; }
+.md .copy-code.copied { color: var(--success); }
+.md .copy-code.copied .icon-check { display: block; }
 .md pre {
-  margin: 0.6rem 0;
-  padding: 0.75rem 0.9rem;
+  margin: 0;
+  padding: 0.75rem 2.5rem 0.75rem 0.9rem;
   overflow-x: auto;
   border-radius: 0.6rem;
   background: var(--card);

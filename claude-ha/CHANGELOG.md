@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.19
+
+- Code blocks in Claude's replies have a button that copies their content. It
+  also works when Home Assistant is opened over plain `http://`.
+
 ## 0.1.18
 
 - The usage meter no longer keeps showing a "Current session" bar when your
