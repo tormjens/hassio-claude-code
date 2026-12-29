@@ -240,6 +240,8 @@ export type ServerMessage =
   | { type: 'question_request'; sessionId: string; request: QuestionRequest }
   | { type: 'question_resolved'; sessionId: string; requestId: string }
   | { type: 'git'; git: GitStatus }
+  /** Whether the optional Claude Browser add-on answers, and its slug for a link. */
+  | { type: 'browser_addon'; available: boolean; slug?: string }
   | { type: 'models'; models: ModelOption[] }
   | { type: 'usage'; usage: UsageLimits | null }
   | { type: 'error'; sessionId?: string; message: string };

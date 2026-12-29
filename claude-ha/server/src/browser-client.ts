@@ -29,17 +29,31 @@ export interface Screenshot {
 }
 
 const NOT_AVAILABLE =
-  'The Claude Browser add-on is not installed or not running. Tell the user they can install "Claude Browser" from the same add-on repository ' +
-  'as this one (Settings → Add-ons → Add-on store) and start it, so you can see dashboards yourself. Continue without a screenshot until then.';
+  'The Claude Browser add-on is not installed or not running, so no screenshot is possible. The chat already shows the user a tip about it; ' +
+  'explain it only if they ask: "Claude Browser" is in the same add-on repository as this one and must be installed and started. Continue without a screenshot.';
 
 /** Longer than the page's own load and settle timeouts together. */
 const TIMEOUT_MS = 150_000;
+
+/** The browser add-on's slug, for a link to its page; unknown outside Home Assistant. */
+export function browserAddonSlug(hostname = os.hostname()): string | undefined {
+  return hostname.endsWith('-claude-ha') ? `${hostname}-browser`.replaceAll('-', '_') : undefined;
+}
 
 export class BrowserClient {
   constructor(
     private readonly baseUrl = process.env.CLAUDE_HA_BROWSER_URL || `http://${os.hostname()}-browser:8098`,
     private readonly fetchImpl: typeof fetch = fetch,
   ) {}
+
+  /** Whether the add-on answers. Quick when it is not installed: its name then does not resolve. */
+  async available(): Promise<boolean> {
+    try {
+      return (await this.fetchImpl(`${this.baseUrl}/health`, { signal: AbortSignal.timeout(3000) })).ok;
+    } catch {
+      return false;
+    }
+  }
 
   async screenshot(req: ScreenshotRequest): Promise<Screenshot> {
     let res: Response;

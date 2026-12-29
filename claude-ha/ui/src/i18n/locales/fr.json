@@ -169,5 +169,11 @@
       "seven_day_oauth_apps": "Hebdomadaire · applications",
       "seven_day_overage_included": "Hebdomadaire · modèles inclus"
     }
+  },
+  "browserTip": {
+    "title": "Saviez-vous que Claude peut voir vos tableaux de bord ?",
+    "text": "Installez l'add-on gratuit Claude Browser : Claude pourra faire des captures d'écran pour vérifier ses propres modifications. Aucune configuration requise.",
+    "open": "Voir l'add-on",
+    "dismiss": "Ne plus afficher"
   }
 }

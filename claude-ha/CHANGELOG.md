@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.22
+
+- Chats about dashboards show a tip about the Claude Browser add-on when it is not
+  installed. Close it once and it stays away.
+
 ## 0.1.21
 
 - Claude can look at your dashboards. Install the new **Claude Browser** add-on
