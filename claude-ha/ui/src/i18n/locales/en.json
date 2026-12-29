@@ -103,6 +103,9 @@
     "ha_render_template": "Render template",
     "ha_list_secret_keys": "List secret keys",
     "ha_screenshot": "Look at",
+    "ha_get_dashboard": "Read dashboard",
+    "ha_edit_dashboard": "Edit dashboard",
+    "ha_undo_dashboard_edit": "Undo dashboard edit",
     "grepIn": "{pattern} in {path}",
     "todoItems": {
       "one": "{count} item",

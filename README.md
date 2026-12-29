@@ -143,6 +143,9 @@ commands), the app exposes Home Assistant tools:
 | `ha_reload`            | Reload YAML config (config check runs first).        |
 | `ha_restart_core`      | Restart Home Assistant Core (config check first).    |
 | `ha_list_secret_keys`  | List the *names* of keys in `secrets.yaml` (never the values). |
+| `ha_get_dashboard`     | List or read dashboards made in the UI.              |
+| `ha_edit_dashboard`    | Change such a dashboard (asks first).                |
+| `ha_undo_dashboard_edit` | Undo the latest change to a dashboard (asks first). |
 | `ha_screenshot`        | See a dashboard or other page (needs the Claude Browser add-on). |
 
 ### Your own instructions

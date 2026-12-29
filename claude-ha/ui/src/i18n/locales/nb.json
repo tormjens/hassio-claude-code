@@ -103,6 +103,9 @@
     "ha_render_template": "Gjengi mal",
     "ha_list_secret_keys": "List hemmelige nøkler",
     "ha_screenshot": "Se på",
+    "ha_get_dashboard": "Les dashbord",
+    "ha_edit_dashboard": "Rediger dashbord",
+    "ha_undo_dashboard_edit": "Angre dashbordendring",
     "grepIn": "{pattern} i {path}",
     "todoItems": {
       "one": "{count} punkt",

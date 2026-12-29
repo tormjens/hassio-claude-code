@@ -286,3 +286,16 @@ locally with `docker build` in `claude-ha/` or let the Supervisor build it.
   The browser add-on resolves the Claude add-on's name and refuses other callers.
 - **Limits.** Pages render as the Supervisor user: views restricted to certain
   users are missing, and a theme or sidebar picked in a user profile is not used.
+
+## Editing UI dashboards
+
+- **Through the API, not the files.** Core keeps `.storage` dashboards in memory
+  and would overwrite a hand edit. `lovelace/config/save` only takes a whole
+  dashboard, so `dashboards.ts` applies JSON Patch edits to the current version.
+- **Revision check.** An edit names the revision it was based on and is refused
+  if the dashboard has changed. Core has no such check, so a change made in the
+  instant between the re-read and the save can still be lost.
+- **Own undo.** The last ten versions are kept under `/data/dashboards`. The git
+  checkpoint may hold `.storage`, but restoring it needs a Core restart.
+- **YAML dashboards are not even read this way**: Core returns them with every
+  `!secret` filled in.
