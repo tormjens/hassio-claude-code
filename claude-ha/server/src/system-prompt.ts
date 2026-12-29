@@ -23,6 +23,7 @@ export function buildSystemPromptAppend(config: AppConfig, extra: { haVersion?: 
     '- mcp__ha__ha_restart_core: only when a reload is not possible. It is blocked automatically if the config check fails.',
     '- mcp__ha__ha_get_logs: tail the Core log to debug errors. With source "addon" it reads the log of this add-on instead.',
     '- mcp__ha__ha_list_secret_keys: see which !secret keys exist.',
+    '- mcp__ha__ha_screenshot: look at a dashboard or other frontend page yourself. After changing a dashboard, theme or custom card (and reloading if needed), take a screenshot, fix what looks wrong and look again, instead of asking the user to check. Try a phone width (400) as well when the layout matters. If the Claude Browser add-on is missing, say once that it can be installed.',
     'If a call ever returns "No such tool available", the tool name is wrong: use the exact `mcp__ha__` name above rather than the short name.',
     '',
     '## Rules',

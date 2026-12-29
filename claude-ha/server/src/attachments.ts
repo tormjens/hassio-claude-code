@@ -182,7 +182,7 @@ export class AttachmentStore {
   }
 }
 
-/** Attachment ids referenced by a session's transcript. */
-export function attachmentIds(items: Array<{ kind: string; attachments?: Attachment[] }>): string[] {
-  return items.flatMap((i) => (i.kind === 'user' ? (i.attachments ?? []).map((a) => a.id) : []));
+/** Ids of the stored files a session's transcript refers to: the user's attachments and tool screenshots. */
+export function attachmentIds(items: Array<{ kind: string; attachments?: Attachment[]; images?: Attachment[] }>): string[] {
+  return items.flatMap((i) => [...(i.attachments ?? []), ...(i.images ?? [])].map((a) => a.id));
 }

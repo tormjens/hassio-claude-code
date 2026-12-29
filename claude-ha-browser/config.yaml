@@ -1,0 +1,23 @@
+# Home Assistant add-on manifest.
+# Reference: https://developers.home-assistant.io/docs/apps/configuration
+name: Claude Browser
+version: 0.1.0
+slug: claude_ha_browser
+description: Lets Claude for Home Assistant see your dashboards and check its own changes
+url: https://github.com/tormjens/hassio-claude-code
+arch:
+  - amd64
+  - aarch64
+# Published by .github/workflows/build-browser.yaml.
+image: ghcr.io/tormjens/{arch}-claude-ha-browser
+# The HA base image ships s6-overlay v3, which must run as PID 1.
+init: false
+startup: application
+boot: auto
+homeassistant: "2025.1.0"
+# No ports and no web UI: only the Claude add-on talks to it, over the internal
+# add-on network.
+# Supervisor API: Core's port and TLS setting.
+hassio_api: true
+# Core REST and WebSocket API, which the frontend is served through.
+homeassistant_api: true

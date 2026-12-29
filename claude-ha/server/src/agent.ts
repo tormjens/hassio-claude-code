@@ -31,12 +31,13 @@ import { crashPrompt, processCrashReport, type CrashReport } from './crash.js';
 import { applyCredentialEnv, type CredentialEnv } from './auth.js';
 import type { AuditLog } from './audit.js';
 import type { PreparedAttachment } from './attachments.js';
-import { isReadOnlyYamlCheck } from './ha-tools.js';
+import { isReadOnlyYamlCheck, qualified } from './ha-tools.js';
 import type { SessionStore, StoredSession } from './store.js';
 import type {
   QuestionItem,
   QuestionRequest,
   AssistantTextItem,
+  Attachment,
   PermissionDecision,
   PermissionModeUi,
   PermissionRequest,
@@ -78,6 +79,8 @@ export interface AgentDeps {
   onRateLimit?: (info: SDKRateLimitInfo) => void;
   /** Hands out the report of an add-on crash, once, to the first chat that asks. */
   takeCrashReport?: () => CrashReport | undefined;
+  /** Stores a screenshot a tool returned, so the chat can show it. */
+  saveImage?: (name: string, mediaType: string, bytes: Buffer) => Promise<Attachment>;
   /** The SDK's `query()`; tests pass a fake so no Claude Code process starts. */
   query?: typeof query;
 }
@@ -873,8 +876,27 @@ export class SessionRuntime {
           item.status = 'denied';
           item.denyReason = text.split('\n')[0].slice(0, 200);
         }
+        if (item.name === qualified('ha_screenshot')) void this.keepImages(item, block.content);
       }
       this.updateItem(item);
+    }
+  }
+
+  /** Store the pictures of a tool result outside the transcript, which only refers to them. */
+  private async keepImages(item: ToolUseItem, content: unknown): Promise<void> {
+    if (!this.deps.saveImage || !Array.isArray(content)) return;
+    try {
+      const images: Attachment[] = [];
+      for (const c of content as Array<{ type?: string; source?: { type?: string; media_type?: string; data?: string } }>) {
+        if (c.type !== 'image' || c.source?.type !== 'base64' || !c.source.data) continue;
+        const type = c.source.media_type ?? 'image/jpeg';
+        images.push(await this.deps.saveImage(`screenshot.${type.split('/')[1]}`, type, Buffer.from(c.source.data, 'base64')));
+      }
+      if (!images.length) return;
+      item.images = images;
+      this.updateItem(item);
+    } catch (err) {
+      this.deps.log.warning(`could not store a screenshot for ${this.id}`, err);
     }
   }
 

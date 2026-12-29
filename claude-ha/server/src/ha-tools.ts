@@ -14,6 +14,7 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { BrowserClient } from './browser-client.js';
 import { redactSecrets } from './crash.js';
 import type { HaClient, HaState } from './ha-client.js';
 
@@ -32,6 +33,7 @@ const READ_ONLY_TOOL_NAMES = [
   'ha_get_areas_devices',
   'ha_render_template',
   'ha_list_secret_keys',
+  'ha_screenshot',
 ] as const;
 
 export const WRITE_TOOL_NAMES = ['ha_call_service', 'ha_reload', 'ha_restart_core'] as const;
@@ -101,9 +103,10 @@ const writes = { readOnlyHint: false, destructiveHint: true, openWorldHint: fals
 export interface HaToolsOptions {
   ha: HaClient;
   configDir: string;
+  browser?: BrowserClient;
 }
 
-export function createHaTools({ ha, configDir }: HaToolsOptions): McpSdkServerConfigWithInstance {
+export function createHaTools({ ha, configDir, browser = new BrowserClient() }: HaToolsOptions): McpSdkServerConfigWithInstance {
   const getStates = tool(
     'ha_get_states',
     'Get current entity states and attributes from Home Assistant. Filter by a full entity_id (for example light.kitchen) or by domain (for example automation). Returns compact records unless full=true. Use search to keep results small: it matches entity_id and friendly_name case-insensitively.',
@@ -394,6 +397,31 @@ export function createHaTools({ ha, configDir }: HaToolsOptions): McpSdkServerCo
     { annotations: { ...readOnly, title: 'List secret keys' } },
   );
 
+  const screenshot = tool(
+    'ha_screenshot',
+    'See a page of the Home Assistant frontend as the user would: returns a picture, the text of broken cards, browser console errors, and the paths of the dashboards and views that exist. The user sees the picture in the chat too. Use it to check your work after changing a dashboard, theme or custom card. It can only look, not click or type. Needs the separate Claude Browser add-on.',
+    {
+      path: z.string().describe('Path in the frontend, for example /lovelace/0 or /my-dashboard/kitchen. / opens the default dashboard'),
+      width: z.number().int().min(320).max(1920).optional().describe('Viewport width, default 1280. Use 400 for a phone'),
+      height: z.number().int().min(320).max(2000).optional().describe('Viewport height, default 800'),
+      dark: z.boolean().optional().describe('Dark mode, default false'),
+      full_page: z.boolean().optional().describe('Include everything below the fold, up to 4000 pixels'),
+    },
+    async (args) => {
+      try {
+        const { image, mediaType, ...page } = await browser.screenshot(args);
+        const details = text({
+          ...page,
+          ...(page.ready ? {} : { note: 'The page was still loading when the picture was taken.' }),
+        });
+        return { content: [{ type: 'image', data: image, mimeType: mediaType }, ...details.content] };
+      } catch (err) {
+        return error(`ha_screenshot failed: ${errMessage(err)}`);
+      }
+    },
+    { annotations: { ...readOnly, title: 'Take a screenshot' } },
+  );
+
   return createSdkMcpServer({
     name: HA_SERVER_NAME,
     version: '0.1.0',
@@ -412,6 +440,7 @@ export function createHaTools({ ha, configDir }: HaToolsOptions): McpSdkServerCo
       getAreasDevices,
       renderTemplate,
       listSecretKeys,
+      screenshot,
     ],
   });
 }

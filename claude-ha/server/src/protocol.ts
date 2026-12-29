@@ -75,6 +75,8 @@ export interface ToolUseItem {
   isError?: boolean;
   /** Set when the tool was denied by a hook or by the user. */
   denyReason?: string;
+  /** Pictures the tool returned (screenshots), served from /api/uploads/<id>. */
+  images?: Attachment[];
   /** Hidden from the transcript (e.g. AskUserQuestion, rendered as a question card). */
   hidden?: boolean;
 }

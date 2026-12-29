@@ -1,0 +1,13 @@
+#!/usr/bin/with-contenv bashio
+# ==============================================================================
+# Claude Browser
+# Starts the screenshot service as an unprivileged user.
+# ==============================================================================
+set -e
+
+export CLAUDE_BROWSER_VERSION
+CLAUDE_BROWSER_VERSION=$(bashio::addon.version)
+export HOME=/home/browser
+
+cd /opt/claude-ha-browser
+exec s6-setuidgid browser node dist/index.js
