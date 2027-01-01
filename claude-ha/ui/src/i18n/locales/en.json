@@ -169,5 +169,11 @@
       "seven_day_oauth_apps": "Weekly · apps",
       "seven_day_overage_included": "Weekly · included models"
     }
+  },
+  "browserTip": {
+    "title": "Did you know Claude can see your dashboards?",
+    "text": "Install the free Claude Browser add-on, and Claude can take screenshots to check its own changes. No setup needed.",
+    "open": "View the add-on",
+    "dismiss": "Don't show again"
   }
 }

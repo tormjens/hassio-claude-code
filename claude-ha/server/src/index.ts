@@ -10,6 +10,7 @@ import { loadConfig, createLogger } from './config.js';
 import { createStaticHandler, ingressPath, isTrustedPeer, readBody, sendJson, sendText } from './http.js';
 import { SessionStore } from './store.js';
 import { CrashMonitor } from './crash.js';
+import { BrowserClient, browserAddonSlug } from './browser-client.js';
 import { AuditLog } from './audit.js';
 import { AttachmentStore, attachmentIds, formatBytes, MAX_UPLOAD_BYTES } from './attachments.js';
 import { GitRepo } from './git.js';
@@ -168,12 +169,19 @@ function scheduleUsageRefresh(): void {
   tick();
 }
 
+const browser = new BrowserClient();
+
+/** Checked when a page opens and on every message, so the tip goes away once the add-on is installed. */
+async function sendBrowserStatus(ws: WebSocket): Promise<void> {
+  send(ws, { type: 'browser_addon', available: await browser.available(), slug: browserAddonSlug() });
+}
+
 const sessions = new SessionManager({
   config,
   store,
   log,
   audit,
-  mcpServersFactory: () => ({ [HA_SERVER_NAME]: createHaTools({ ha, configDir: config.configDir }) }),
+  mcpServersFactory: () => ({ [HA_SERVER_NAME]: createHaTools({ ha, configDir: config.configDir, browser }) }),
   readOnlyTools: READ_ONLY_TOOLS,
   hooksFactory: createHooksFactory({ ha, git, audit, store, log, configDir: config.configDir, dataDir: config.dataDir }),
   systemPromptAppend: buildSystemPromptAppend(config, { haVersion, gitEnabled }),
@@ -363,6 +371,8 @@ wss.on('connection', async (ws) => {
     usage: config.authMethod === 'oauth' ? usage.current : null,
   });
 
+  void sendBrowserStatus(ws);
+
   const subscribe = (sessionId: string) => {
     if (subscriptions.has(sessionId)) return;
     const rt = sessions.get(sessionId);
@@ -442,6 +452,7 @@ wss.on('connection', async (ws) => {
             break;
           }
           subscribe(msg.sessionId);
+          void sendBrowserStatus(ws);
           const attachments = await uploads.prepare(msg.attachments);
           await rt.send(msg.text ?? '', attachments);
           break;

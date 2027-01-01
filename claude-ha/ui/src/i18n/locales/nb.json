@@ -169,5 +169,11 @@
       "seven_day_oauth_apps": "Ukentlig · apper",
       "seven_day_overage_included": "Ukentlig · inkluderte modeller"
     }
+  },
+  "browserTip": {
+    "title": "Visste du at Claude kan se dashbordene dine?",
+    "text": "Installer det gratis tillegget Claude Browser, så kan Claude ta skjermbilder og sjekke endringene sine selv. Du trenger ikke å stille inn noe.",
+    "open": "Se tillegget",
+    "dismiss": "Ikke vis igjen"
   }
 }

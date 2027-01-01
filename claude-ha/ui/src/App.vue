@@ -78,6 +78,7 @@ import { Toaster } from '@/components/ui/sonner';
 import Markdown from '@/components/Markdown.vue';
 import UsageMeter from '@/components/UsageMeter.vue';
 import { FILE_EDIT_TOOLS, fileEditView, type FileEditView } from '@/lib/diff';
+import { isAboutDashboards, isTipDismissed, rememberTipDismissed } from '@/lib/browser-tip';
 import { t, tr } from '@/i18n';
 
 const DEFAULT_MODEL = '__default__';
@@ -101,6 +102,28 @@ const awaitingReply = computed(() => {
   const last = v.items[v.items.length - 1];
   return !last || last.kind === 'user';
 });
+
+// Suggest the Claude Browser add-on under a dashboard chat, once Claude has
+// answered, until the user installs it or closes the tip.
+const browserTipDismissed = ref(isTipDismissed());
+const showBrowserTip = computed(() => {
+  const v = currentView.value;
+  return (
+    !browserTipDismissed.value &&
+    state.browserAddon?.available === false &&
+    v?.status === 'idle' &&
+    v.items.some((i) => i.kind === 'assistant_text') &&
+    isAboutDashboards(v.items)
+  );
+});
+// Home Assistant's own redirect, since the add-on pages moved between versions.
+const browserAddonUrl = computed(() =>
+  state.browserAddon?.slug ? `/_my_redirect/supervisor_addon?addon=${encodeURIComponent(state.browserAddon.slug)}` : null,
+);
+function dismissBrowserTip() {
+  browserTipDismissed.value = true;
+  rememberTipDismissed();
+}
 
 const modes = computed<Array<{ label: string; value: PermissionModeUi }>>(() =>
   (['ask', 'acceptEdits', 'plan'] as const).map((value) => ({ value, label: t(`modes.${value}`) })),
@@ -734,6 +757,29 @@ connect();
                 <span class="typing-dot size-1.5 rounded-full bg-muted-foreground" style="animation-delay: 150ms" />
                 <span class="typing-dot size-1.5 rounded-full bg-muted-foreground" style="animation-delay: 300ms" />
               </div>
+            </div>
+
+            <div v-if="showBrowserTip" class="flex animate-message-in items-start gap-3 rounded-xl border border-primary/30 bg-primary/5 p-3.5 text-sm">
+              <Lightbulb class="mt-0.5 size-4 shrink-0 text-primary" />
+              <div class="min-w-0 flex-1 space-y-1">
+                <p class="font-medium">{{ t('browserTip.title') }}</p>
+                <p class="text-muted-foreground">{{ t('browserTip.text') }}</p>
+                <a
+                  v-if="browserAddonUrl"
+                  :href="browserAddonUrl"
+                  target="_top"
+                  class="inline-block pt-1 font-medium text-primary hover:underline"
+                >{{ t('browserTip.open') }}</a>
+              </div>
+              <button
+                type="button"
+                class="-m-1 shrink-0 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+                :title="t('browserTip.dismiss')"
+                :aria-label="t('browserTip.dismiss')"
+                @click="dismissBrowserTip"
+              >
+                <X class="size-4" />
+              </button>
             </div>
 
             <!-- AskUserQuestion (step-by-step) -->

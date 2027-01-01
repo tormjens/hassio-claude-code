@@ -42,6 +42,8 @@ interface State {
   usage: UsageLimits | null;
   /** Bumped on every usage message, even one that changes nothing. */
   usageSeq: number;
+  /** The optional Claude Browser add-on; null until the server has looked for it. */
+  browserAddon: { available: boolean; slug?: string } | null;
   currentId: string | null;
   views: Record<string, SessionView>;
   errors: Array<{ id: number; message: string; ts: number }>;
@@ -55,6 +57,7 @@ export const state = reactive<State>({
   git: null,
   usage: null,
   usageSeq: 0,
+  browserAddon: null,
   currentId: null,
   views: {},
   errors: [],
@@ -196,6 +199,9 @@ function handle(msg: ServerMessage): void {
     case 'usage':
       state.usage = msg.usage;
       state.usageSeq++;
+      break;
+    case 'browser_addon':
+      state.browserAddon = { available: msg.available, slug: msg.slug };
       break;
     case 'models':
       if (state.settings) state.settings.models = msg.models;
