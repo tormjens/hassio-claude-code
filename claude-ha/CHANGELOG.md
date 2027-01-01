@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.23
+
+- Claude can edit dashboards made in the Home Assistant UI, not only YAML ones.
+  It asks before each change, never overwrites changes you made in the meantime,
+  and can undo its last ten edits to a dashboard: just ask.
+
 ## 0.1.22
 
 - Chats about dashboards show a tip about the Claude Browser add-on when it is not

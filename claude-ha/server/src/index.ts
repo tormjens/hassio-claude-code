@@ -11,6 +11,7 @@ import { createStaticHandler, ingressPath, isTrustedPeer, readBody, sendJson, se
 import { SessionStore } from './store.js';
 import { CrashMonitor } from './crash.js';
 import { BrowserClient, browserAddonSlug } from './browser-client.js';
+import { Dashboards } from './dashboards.js';
 import { AuditLog } from './audit.js';
 import { AttachmentStore, attachmentIds, formatBytes, MAX_UPLOAD_BYTES } from './attachments.js';
 import { GitRepo } from './git.js';
@@ -170,6 +171,7 @@ function scheduleUsageRefresh(): void {
 }
 
 const browser = new BrowserClient();
+const dashboards = new Dashboards(ha, config.dataDir);
 
 /** Checked when a page opens and on every message, so the tip goes away once the add-on is installed. */
 async function sendBrowserStatus(ws: WebSocket): Promise<void> {
@@ -181,7 +183,7 @@ const sessions = new SessionManager({
   store,
   log,
   audit,
-  mcpServersFactory: () => ({ [HA_SERVER_NAME]: createHaTools({ ha, configDir: config.configDir, browser }) }),
+  mcpServersFactory: () => ({ [HA_SERVER_NAME]: createHaTools({ ha, configDir: config.configDir, browser, dashboards }) }),
   readOnlyTools: READ_ONLY_TOOLS,
   hooksFactory: createHooksFactory({ ha, git, audit, store, log, configDir: config.configDir, dataDir: config.dataDir }),
   systemPromptAppend: buildSystemPromptAppend(config, { haVersion, gitEnabled }),

@@ -121,6 +121,15 @@ check its own changes, for example "make the kitchen view fit my phone, and
 check how it looks". The pictures appear in the chat and are sent to Claude, so
 they include whatever the page shows, cameras too. The browser can only look.
 
+## Dashboards
+
+Claude can change dashboards made in the Home Assistant UI: "move the lights to
+the top of the kitchen view" or "add a card for the washing machine". You approve
+each change, and it takes effect at once. The git checkpoint and the **Revert**
+button do not cover these dashboards; ask Claude to undo instead. It keeps the
+last ten versions of each. A dashboard that Home Assistant generates by itself
+must first be made editable: open it, choose **Edit dashboard** and take control.
+
 ## Safety
 
 - **Secrets guard** — `secrets.yaml`, the auth store, the add-on's own `/data`

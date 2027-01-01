@@ -8,7 +8,7 @@ export function isAboutDashboards(items: TranscriptItem[]): boolean {
   return items.some((i) => {
     if (i.kind === 'user') return ABOUT_DASHBOARDS.test(i.text);
     if (i.kind !== 'tool_use') return false;
-    if (i.name.endsWith('ha_screenshot')) return true;
+    if (/ha_screenshot$|_dashboard(_edit)?$/.test(i.name)) return true;
     const file = (i.input as { file_path?: unknown } | null)?.file_path;
     return typeof file === 'string' && ABOUT_DASHBOARDS.test(file);
   });

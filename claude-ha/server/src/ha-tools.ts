@@ -15,6 +15,7 @@ import { z } from 'zod';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { BrowserClient } from './browser-client.js';
+import { Dashboards, outline, valueAt } from './dashboards.js';
 import { redactSecrets } from './crash.js';
 import type { HaClient, HaState } from './ha-client.js';
 
@@ -34,9 +35,10 @@ const READ_ONLY_TOOL_NAMES = [
   'ha_render_template',
   'ha_list_secret_keys',
   'ha_screenshot',
+  'ha_get_dashboard',
 ] as const;
 
-export const WRITE_TOOL_NAMES = ['ha_call_service', 'ha_reload', 'ha_restart_core'] as const;
+export const WRITE_TOOL_NAMES = ['ha_call_service', 'ha_reload', 'ha_restart_core', 'ha_edit_dashboard', 'ha_undo_dashboard_edit'] as const;
 
 /** Fully qualified names of tools that only read state. */
 export const READ_ONLY_TOOLS = new Set(READ_ONLY_TOOL_NAMES.map(qualified));
@@ -104,9 +106,10 @@ export interface HaToolsOptions {
   ha: HaClient;
   configDir: string;
   browser?: BrowserClient;
+  dashboards: Dashboards;
 }
 
-export function createHaTools({ ha, configDir, browser = new BrowserClient() }: HaToolsOptions): McpSdkServerConfigWithInstance {
+export function createHaTools({ ha, configDir, browser = new BrowserClient(), dashboards }: HaToolsOptions): McpSdkServerConfigWithInstance {
   const getStates = tool(
     'ha_get_states',
     'Get current entity states and attributes from Home Assistant. Filter by a full entity_id (for example light.kitchen) or by domain (for example automation). Returns compact records unless full=true. Use search to keep results small: it matches entity_id and friendly_name case-insensitively.',
@@ -422,6 +425,73 @@ export function createHaTools({ ha, configDir, browser = new BrowserClient() }: 
     { annotations: { ...readOnly, title: 'Take a screenshot' } },
   );
 
+  const getDashboard = tool(
+    'ha_get_dashboard',
+    'Read a dashboard made in the Home Assistant UI. Without url_path, list the dashboards. With it, return the configuration and the revision that ha_edit_dashboard needs. A large dashboard comes back as an outline; read the parts you need with pointer.',
+    {
+      url_path: z.string().optional().describe('Dashboard to read, for example my-home. "lovelace" is the default dashboard'),
+      pointer: z.string().optional().describe('Only return this part, as a JSON Pointer: /views/0/cards/2'),
+    },
+    async (args) => {
+      try {
+        if (!args.url_path) return text(await dashboards.list());
+        const { info, revision, config } = await dashboards.read(args.url_path);
+        const head = { url_path: info.url_path, mode: info.mode, revision };
+        const part = valueAt(config, args.pointer ?? '');
+        if (args.pointer || JSON.stringify(config, null, 2).length < MAX_RESULT_CHARS - 1000) return text({ ...head, config: part });
+        return text({ ...head, note: 'Too large to return whole. Read parts with pointer.', outline: outline(config) });
+      } catch (err) {
+        return error(`ha_get_dashboard failed: ${errMessage(err)}`);
+      }
+    },
+    { annotations: { ...readOnly, title: 'Read dashboard' } },
+  );
+
+  const editDashboard = tool(
+    'ha_edit_dashboard',
+    'Change a dashboard made in the Home Assistant UI, with JSON Patch operations applied in order. Read it with ha_get_dashboard first. It takes effect at once, and ha_undo_dashboard_edit reverts it. Change only what is needed. Put related changes in one call, since the user approves each call. For YAML dashboards, edit the file instead.',
+    {
+      summary: z.string().describe('One short sentence for the user, in their language, on what this changes. Shown when they approve it'),
+      url_path: z.string().describe('Dashboard to change'),
+      revision: z.string().describe('The revision ha_get_dashboard returned, or the one from your previous edit'),
+      edits: z
+        .array(
+          z.object({
+            op: z.enum(['add', 'replace', 'remove', 'move']),
+            path: z.string().describe('JSON Pointer, for example /views/0/cards/2. For add, items in a list move over to make room, and /views/0/cards/- appends'),
+            from: z.string().optional().describe('For move: where to take it from'),
+            value: z.unknown().optional().describe('For add and replace'),
+          }),
+        )
+        .min(1),
+    },
+    async (args) => {
+      try {
+        return text({ ok: true, ...(await dashboards.edit(args.url_path, args.revision, args.edits)) });
+      } catch (err) {
+        return error(`ha_edit_dashboard failed, nothing was changed: ${errMessage(err)}`);
+      }
+    },
+    { annotations: { ...writes, title: 'Edit dashboard' } },
+  );
+
+  const undoDashboardEdit = tool(
+    'ha_undo_dashboard_edit',
+    'Put a dashboard back as it was before the latest ha_edit_dashboard call, from this or an earlier chat. Call it again to go further back, up to ten edits.',
+    {
+      url_path: z.string().describe('Dashboard to restore'),
+      overwrite_newer: z.boolean().optional().describe('Also discard changes made after that edit. Only when the user agreed'),
+    },
+    async (args) => {
+      try {
+        return text({ ok: true, ...(await dashboards.undo(args.url_path, args.overwrite_newer)) });
+      } catch (err) {
+        return error(`ha_undo_dashboard_edit failed: ${errMessage(err)}`);
+      }
+    },
+    { annotations: { ...writes, title: 'Undo dashboard edit' } },
+  );
+
   return createSdkMcpServer({
     name: HA_SERVER_NAME,
     version: '0.1.0',
@@ -441,6 +511,9 @@ export function createHaTools({ ha, configDir, browser = new BrowserClient() }: 
       renderTemplate,
       listSecretKeys,
       screenshot,
+      getDashboard,
+      editDashboard,
+      undoDashboardEdit,
     ],
   });
 }
